@@ -1,0 +1,78 @@
+[
+  {
+    "condition": "Hypertension",
+    "patient_count": 372
+  },
+  {
+    "condition": "Diabetes Mellitus",
+    "patient_count": 174
+  },
+  {
+    "condition": "Hypothyroidism",
+    "patient_count": 30
+  },
+  {
+    "condition": "Asthma",
+    "patient_count": 28
+  },
+  {
+    "condition": "Hyperthyroidism",
+    "patient_count": 18
+  },
+  {
+    "condition": "Depression",
+    "patient_count": 7
+  },
+  {
+    "condition": "Tuberculosis",
+    "patient_count": 7
+  },
+  {
+    "condition": "Anxiety Disorder",
+    "patient_count": 4
+  },
+  {
+    "condition": "Chronic Anaemia",
+    "patient_count": 4
+  },
+  {
+    "condition": "Chronic Kidney Disease",
+    "patient_count": 4
+  },
+  {
+    "condition": "Heart Failure",
+    "patient_count": 4
+  },
+  {
+    "condition": "Cancer",
+    "patient_count": 2
+  },
+  {
+    "condition": "Coronary Artery Disease",
+    "patient_count": 2
+  },
+  {
+    "condition": "Epilepsy",
+    "patient_count": 2
+  },
+  {
+    "condition": "Chronic Hepatitis",
+    "patient_count": 1
+  },
+  {
+    "condition": "HIV/AIDS",
+    "patient_count": 1
+  },
+  {
+    "condition": "Osteoarthritis",
+    "patient_count": 1
+  },
+  {
+    "condition": "Schizophrenia",
+    "patient_count": 1
+  },
+  {
+    "condition": "Stroke / CVA",
+    "patient_count": 1
+  }
+]
