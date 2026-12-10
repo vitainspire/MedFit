@@ -200,6 +200,12 @@ Nothing is cached: every click runs the AI on the whole record again. Proposed s
 - **Saving:** each turn is kept twice: LangGraph's checkpointer (`checkpoint*` tables, what the AI remembers, with every tool result) and `messages` (the question, the answer and the "Looked up" list: what the screen shows). `messages` is written after the AI answers, retried 3 times; if every try fails the doctor still gets the answer, with a note that it won't show after a reload (bug #3, 2026-12-08).
 - **Memory size:** LangGraph saves a full copy of the chat after every step; only the latest is read. `prune_memory()` keeps the latest copy of each chat and deletes the older ones, after every question and for every chat on start (bug #4, 2026-12-08). The AI remembers the same; `messages` isn't touched.
 
+## 6a. The patient's week, progress and reported problems (2026-12-09, 2026-12-10)
+
+- **Weekly timetable** (`store/schedule.py`): the plan's week starts on the day it was approved (Day 1; Day 8 starts week 2), so each exercise keeps the same weekdays. Built by code from each exercise's days a week (`days_per_week`), never by the AI: every-day exercises on all 7 days; a strength or holding exercise (up to 3 days a week) never on two days in a row, Day 7 to the next Day 1 included; everything else spread with its rest days apart; within that, every combination is tried and the most even week wins. Not stored: worked out again each time, so a doctor's edit rebuilds it from the same Day 1. POC rules, not clinically reviewed.
+- **Progress** (`store/progress.py`, table `exercise_log`): one row per plan, exercise and day. Counted per plan-week against the timetable; a tick on a day that wasn't planned counts ("extra"), up to the planned days. A missed day is missed; the last 7 days can still be marked. The day is the patient's phone date (one day either side of the server's).
+- **Reported problems** (`exercise_issues`): the patient's note on one exercise. At once, by rules: warning signs (`data/warning_complaints.csv`) → the patient sees a fixed "stop and contact your doctor" message. In the background, `agent/issue_advice.py`: a warning sign → no exercise suggested; a body problem in the note (`data/condition_aliases.csv`, plus body word next to a pain word: knee, back, hip, hand, neck; shoulder, ankle, foot → doctor decides) is added to the patient's conditions for this suggestion only; then one AI call picks easier dose / replace / pause / keep among the exercises `candidates()` allows that aren't in the plan; code checks it (else the rules' own suggestion). The AI sees the conditions (from the latest assessment, crossed-out ones left out), the plan, the note and the options with their research lines; no record. Age, BMI and readings come from the latest assessment (`assessments.bmi` saved since 2026-12-10). The doctor applies it in the plan editor; nothing changes for the patient until they save.
+
 ## 7. What's stored in the temp DB
 
 | Table | Holds | Lifetime |
@@ -213,6 +219,9 @@ Nothing is cached: every click runs the AI on the whole record again. Proposed s
 | `plans` | Doctor-approved plans: what the patient sees | Kept |
 | `cases` | Concerns passed to a doctor (from the old patient chat) | Kept |
 | `main_conditions` | The main condition(s) a doctor chose for a patient, or `[]` (back to the record's), one row per action; the draft saves what it used in `plan_proposals.main_condition` (fix 19, 2026-12-03) | Kept |
+| `exercise_log` | The patient's ticks: plan, exercise, day, done (2026-12-09) | Kept |
+| `exercise_issues` | Problems the patient reported: plan, exercise, day, note, resolved; since 2026-12-10 `warning` (signs found), `suggestion` and `suggestion_status` (pending, done, failed) | Kept |
+| `plan_edits` | Every in-place edit of a current plan: before, after, changes, the typed name (2026-12-09) | Kept |
 | `crossed_conditions` | Conditions a doctor crossed out (no longer active) or uncrossed, one row per action, by a doctor or 'auto' (recorded again by a later visit); a crossed-out condition doesn't count for choosing exercises (fix 17 F, 2026-12-01) | Kept |
 
 ## 8. Not read or not used
