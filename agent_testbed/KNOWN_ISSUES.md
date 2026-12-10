@@ -1,7 +1,8 @@
 # Known issues: to fix later
 
-Found while building and testing (phase 7 and 8, 2026-10-26). None of these
-are fixed yet. Each has what we saw, why it matters, and a proposed fix. Fixes
+Found while building and testing (phase 7 and 8, 2026-10-26). **Status 2026-12-10:**
+#1, #3, #4, #9, #12 and #14 are fixed or resolved; #2 no longer applies (no doctor
+selection since 2026-12-09); #7 is decided for dizziness only. The rest are open. Each has what we saw, why it matters, and a proposed fix. Fixes
 that make a safety rule less strict need a go-ahead first.
 
 The dry-run figures come from `backend/scripts/dry_run.py` on 50 real patients
@@ -16,7 +17,8 @@ The dry-run figures come from `backend/scripts/dry_run.py` on 50 real patients
 - **Where:** `agent/conditions.py` → `rule_findings()` / `match_text()`; `data/condition_aliases.csv` lines for `joint pain`, `polyarthralgia`.
 - **Proposed fix:** when one alias phrase matches words inside a longer alias phrase that matched the same text, keep only the longer match. Add a test with "knee joint pain". Makes the rules less strict: needs a go-ahead.
 
-### 2. The backend doesn't check that the doctor is the patient's doctor
+### 2. The backend doesn't check that the doctor is the patient's doctor (no longer applies, 2026-12-09)
+- **2026-12-09:** the portal has no doctor selection, so there is no doctor to check (`WORK_SUMMARY_2026-12-09.md`). Still open: there is no login, so the name typed on approvals isn't checked.
 - **Seen:** `/chat`, `/chat/history`, `/patients/{id}/assess` and `/proposals/{id}/approve` / `reject` accept any `doctor_id` with any `patient_id`. Any text works as a doctor id (test runs used `e2e-test`, `dry-run`). One saved conversation (2026-10-24) is Dr. Srinivas Manchinella asking about an 85-year-old patient he has 0 visits with. The screen can't do this (it lists only the doctor's own patients), so it most likely came from a direct API call during testing.
 - **Impact:** a doctor (or anything calling the API) could read and act on another doctor's patient. Matters once there is a real login.
 - **Proposed fix:** on those endpoints, refuse unless the doctor id is a real `DOCTOR` in the clinic DB with at least one visit with this patient: "This patient isn't one of this doctor's patients." The dry-run script calls the agent code directly, so it keeps working.
