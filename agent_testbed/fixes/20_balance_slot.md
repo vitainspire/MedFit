@@ -2,7 +2,7 @@
 
 Status: **built 3 Dec 2026** with the suggested decisions (60+; balance stays when nothing fits the main
 condition; breathing unchanged); 753 tests pass (`tests/test_balance_slot.py`, 8 new; one fix 19 test changed
-on purpose and one added). Not yet checked on screen. One detail added while building: the replacement is a
+on purpose and one added). Checked on screen 3 Dec (P1, P2, P3) and 8 Dec (P1, P2, P3, P5): passed. One detail added while building: the replacement is a
 strength, mobility or stretch exercise only, so it never takes Slow Breathing from its own place. On screen the
 exercise shows by its display name: Standing Hip Abduction is **Side Leg Raise**.
 

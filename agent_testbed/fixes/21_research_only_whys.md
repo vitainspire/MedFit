@@ -1,7 +1,7 @@
 # 21. "Why" parts only from our research, and obesity research lines (plan, 3 Dec 2026)
 
 Status: **built 3 Dec 2026**; 744 tests pass (3 new; 8 existing tests changed on purpose: they expected
-parts with no research line). Not yet checked on screen (step 5). Follows fix 19 (the main condition).
+parts with no research line). Checked on screen 3 Dec (P1, P2, P3) and 8 Dec (P1, P2, P3, P5): passed. Follows fix 19 (the main condition).
 
 ## Why
 

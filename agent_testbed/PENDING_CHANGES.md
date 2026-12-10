@@ -86,7 +86,7 @@ place:
 
 ## 4. Known model limits (left as is)
 
-The AI (gpt-4o-mini) doesn't always follow its instructions. Accepted for
+The AI (gpt-4o-mini at the time; Claude since 2026-11-18) doesn't always follow its instructions. Accepted for
 now; a stronger model (`LLM_MODEL` in `.env`) could be tried on a few
 patients to compare cost and quality.
 - Its concerns repeat the colleague's clinic flags in other words.

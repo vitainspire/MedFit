@@ -1,6 +1,6 @@
 # Condition cards: status and how to build the next one
 
-Last updated: 2026-11-21. Background and details: `16_condition_cards.md`
+Last updated: 2026-11-30. Background and details: `16_condition_cards.md`
 (the idea, the diabetes build, the open list) and `16a_patient_profile.md`
 (step 0).
 

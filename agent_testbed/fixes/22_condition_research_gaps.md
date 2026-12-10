@@ -1,7 +1,7 @@
 # 22. Research gaps: every main condition gets its own exercises (3 Dec 2026)
 
-Status: **parts A, B and C built 3 Dec 2026**; 757 tests pass. Not yet
-checked on screen. Part D is for later. A: 42 lines added to
+Status: **parts A, B and C built 3 Dec 2026**; 757 tests pass. Checked on
+screen 8 Dec (P2: Pursed-lip Breathing in the balance place; P3: age reason), `TEST_RUN_2026-12-08.md`. Part D is for later. A: 42 lines added to
 `backend/data/exercise_benefits.csv`. B: `store/plans.py`
 `MAIN_SLOT_BREATHING_FIRST`. C: `agent/draft.py` `AGE_BALANCE`. Follows fixes 19 (main condition), 20 (balance place)
 and 21 (only research-backed whys).

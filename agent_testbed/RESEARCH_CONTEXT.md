@@ -1,5 +1,11 @@
 # Research context: VitaInspire exercise agent
 
+> **Out of date (checked 2026-12-10):** the condition and exercise lists below
+> are from late October 2026. Today there are **38 conditions** (25 supported,
+> 13 refer: asthma, thyroid, hand pain, skin and diabetes complications added)
+> and **33 exercises**. The current lists are in `backend/data/conditions.csv`
+> and `backend/data/activity_taxonomy.csv`.
+
 Paste this into a research session. It describes the project so research can be
 aimed at what we can actually use. No patient data is included.
 

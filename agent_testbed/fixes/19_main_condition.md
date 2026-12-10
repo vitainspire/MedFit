@@ -1,6 +1,6 @@
 # 19. The main condition (plan, 3 Dec 2026)
 
-Status: **built 3 Dec 2026**; 741 tests pass (21 new, `tests/test_main_condition.py`). Not yet checked on screen (section 6 of the build steps). One change from the plan: the "Main condition" line comes right after "This draft is for: …" (not first), so the provisional and "AI draft not used" lines stay first; the main point is put first by code.
+Status: **built 3 Dec 2026**; 741 tests pass (21 new, `tests/test_main_condition.py`). Checked on screen 3 Dec (P1, P2, P3) and 8 Dec (P1–P5, `TEST_RUN_2026-12-08.md`): passed. One change from the plan: the "Main condition" line comes right after "This draft is for: …" (not first), so the provisional and "AI draft not used" lines stay first; the main point is put first by code.
 
 ## Why
 

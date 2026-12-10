@@ -1,7 +1,7 @@
 # 17. A shorter, readable draft (new changes, 30 Nov 2026)
 
-Noted from the P1 draft (6959e408) on 30 Nov. **Nothing built yet.** We
-look at each part, agree the change, then build it.
+Noted from the P1 draft (6959e408) on 30 Nov. **Built 1 Dec 2026** (A–F; see
+"Status 2026-12-08" below for the on-screen check).
 
 The doctor reads the draft in a minute or two between patients. Today
 several parts are too long, repeat each other, or use our own terms.
