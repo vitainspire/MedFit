@@ -356,6 +356,8 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
 
   const update = (i, field, value) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [field]: value } : x)));
   const remove = (i) => setExercises((xs) => xs.filter((_, j) => j !== i));
+  const [switching, setSwitching] = useState(null);  // fix 23: the activity_type whose smart switch is open
+  const replace = (i, x) => { setExercises((xs) => xs.map((y, j) => (j === i ? x : y))); setSwitching(null); };
   function add(kind) {
     const e = catalog.find((c) => c.activity_type === kind);
     if (!e) return;
@@ -399,10 +401,20 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
             )}
             <div className="row-between">
               <strong className="small">{e.name}</strong>
-              <button className="link danger small" onClick={() => remove(i)}>
-                Remove
-              </button>
+              <span>
+                <SwitchButton active={switching === e.activity_type}
+                              onClick={() => setSwitching(switching === e.activity_type ? null : e.activity_type)} />
+                <button className="link danger small" onClick={() => remove(i)}>
+                  Remove
+                </button>
+              </span>
             </div>
+            {e.switched_from && <p className="ai-switched small"><Sparkle size={12} /> Smart switch · was: {e.switched_from}</p>}
+            {switching === e.activity_type && (
+              <SmartSwitch e={e} exercises={exercises} conditions={conditions} patientId={patientId}
+                           onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
+            )}
+            {e.why && e.switched_from && <div className="small muted why">Why: {e.why}</div>}
             <DoseRow e={e} info={infoOf(e.activity_type)} update={(k, v) => update(i, k, v)} />
             <input className="small" value={e.notes || ""} placeholder="Note for the patient (optional)"
                    onChange={(ev) => update(i, "notes", ev.target.value)} />
@@ -809,6 +821,8 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
 
   const update = (i, field, value) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [field]: value } : x)));
   const remove = (i) => setExercises((xs) => xs.filter((_, j) => j !== i));
+  const [switching, setSwitching] = useState(null);  // fix 23: the activity_type whose smart switch is open
+  const replace = (i, x) => { setExercises((xs) => xs.map((y, j) => (j === i ? x : y))); setSwitching(null); };
   function add(kind) {
     const e = catalog.find((c) => c.activity_type === kind);
     if (!e) return;
@@ -898,10 +912,19 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
           <div key={e.activity_type} className="exercise">
             <div className="row-between">
               <strong className="small">{e.name}</strong>
-              <button className="link danger small" onClick={() => remove(i)}>
-                Remove
-              </button>
+              <span>
+                <SwitchButton active={switching === e.activity_type}
+                              onClick={() => setSwitching(switching === e.activity_type ? null : e.activity_type)} />
+                <button className="link danger small" onClick={() => remove(i)}>
+                  Remove
+                </button>
+              </span>
             </div>
+            {e.switched_from && <p className="ai-switched small"><Sparkle size={12} /> Smart switch · was: {e.switched_from}</p>}
+            {switching === e.activity_type && (
+              <SmartSwitch e={e} exercises={exercises} conditions={p.conditions} patientId={patientId} pipeline={p.pipeline}
+                           onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
+            )}
             <DoseRow e={e} info={verdictOf(e.activity_type)} update={(k, v) => update(i, k, v)} />
             {/* Fix 17 E (2026-12-01): no "How hard" on the doctor's card; the patient still sees it. */}
             {e.why && <div className="small muted why">Why: {e.why}</div>}
@@ -970,7 +993,130 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
 }
 
 const payload = (e) => ({ activity_type: e.activity_type, sets: e.sets, amount: e.amount, notes: e.notes || "",
-                          ...(e.days_per_week ? { days_per_week: e.days_per_week } : {}) });
+                          ...(e.days_per_week ? { days_per_week: e.days_per_week } : {}),
+                          ...(e.switch_id ? { switch_id: e.switch_id } : {}) });
+
+// Fix 23 (2026-12-24): ⇄ Smart switch on an exercise. Rules list the allowed options, the AI picks the
+// first suggestion; "Show another" walks the rest by the rules. Nothing changes until the doctor saves.
+const Sparkle = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z" />
+    <path d="M19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z" opacity="0.7" />
+  </svg>
+);
+function SwitchButton({ onClick, active }) {
+  return (
+    <button className={"ai-switch-btn" + (active ? " active" : "")} onClick={onClick}
+            title="Suggest a better alternative for this patient">
+      <Sparkle /> Smart switch
+    </button>
+  );
+}
+const THINKING = ["Checking the safety rules for this patient…", "Comparing the allowed exercises…",
+                  "Matching the main condition…", "Choosing the best fit…"];
+
+// The reason with the new exercise and the main conditions picked out.
+function Marked({ text, terms }) {
+  const words = terms.filter(Boolean).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return text;
+  const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
+  return parts.map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
+}
+
+function SmartSwitch({ e, exercises, conditions, patientId, pipeline, onUse, onClose }) {
+  const [s, setS] = useState(null);
+  const [skip, setSkip] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!busy) return;
+    setStep(0);
+    const t = setInterval(() => setStep((n) => Math.min(n + 1, THINKING.length - 1)), 900);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  async function ask(more) {
+    const next = more && s?.exercise ? [...skip, s.exercise.activity_type] : skip;
+    setBusy(true);
+    setError("");
+    try {
+      const out = await api("POST", `/patients/${patientId}/switch`, {
+        activity_type: e.activity_type, exercises: exercises.map((x) => x.activity_type), conditions, skip: next,
+        ...(pipeline ? { pipeline } : {}) });
+      setSkip(next);
+      setS(out);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => { ask(false); }, []);
+
+  if (busy) {
+    return (
+      <div className="ai-switch-card thinking" role="status" aria-live="polite">
+        <div className="ai-head">
+          <span className="ai-orb"><Sparkle size={16} /></span>
+          <span className="ai-thinking-text" key={step}>{THINKING[step]}</span>
+        </div>
+        <div className="ai-skeleton"><span /><span /><span /></div>
+      </div>
+    );
+  }
+  const x = s?.exercise;
+  const h = s?.highlights || {};
+  return (
+    <div className="ai-switch-card">
+      <div className="ai-head row-between">
+        <span className="ai-label">
+          <span className="ai-orb small"><Sparkle size={12} /></span>
+          {s?.source === "ai" ? "AI suggestion" : s?.status === "ok" ? "Rules suggestion" : "Smart switch"}
+          {s?.pipeline === "main" && <span className="ai-chip research">Main-condition plan</span>}
+        </span>
+        <button className="ai-close" onClick={onClose} aria-label="Close">×</button>
+      </div>
+      {s?.status === "none" && <p className="small muted">{s.reason}</p>}
+      {x && (
+        <>
+          <div className="ai-swap">
+            <span className="ai-old">{e.name}</span>
+            <span className="ai-arrow" aria-hidden="true">→</span>
+            <span className="ai-new">{x.name}</span>
+          </div>
+          <div className="ai-chips">
+            <span className="ai-chip dose">{x.sets} × {x.amount} {x.unit}</span>
+            {x.days_per_week && <span className="ai-chip dose">{x.days_per_week} days a week</span>}
+            <span className={"ai-chip " + (s.same_place ? "good" : "warn")}>
+              {s.same_place ? `✓ Same job: ${s.place}` : `Different job: ${h.new_place} (no other ${s.place} left)`}
+            </span>
+            {h.research_for?.length > 0 && <span className="ai-chip research">★ Research for {h.research_for.join(", ")}</span>}
+            {h.with_care && <span className="ai-chip warn" title={h.with_care}>⚠ With care</span>}
+          </div>
+          <p className="ai-reason"><Marked text={s.reason} terms={[x.name, ...(h.research_for || [])]} /></p>
+          {h.with_care && <p className="ai-care small">⚠ {h.with_care}</p>}
+        </>
+      )}
+      {error && <p className="error small">{error}</p>}
+      <div className="ai-actions">
+        {x && (
+          <button className="ai-use" onClick={() => onUse({ ...x, switch_id: s.switch_id, switched_from: e.name, why: s.reason })}>
+            Use this
+          </button>
+        )}
+        {s?.status === "ok" && s.options_left > 0 && (
+          <button className="btn-secondary small" onClick={() => ask(true)}>
+            Show another <span className="muted">({s.options_left} more)</span>
+          </button>
+        )}
+        {error && <button className="btn-secondary small" onClick={() => ask(false)}>Try again</button>}
+      </div>
+    </div>
+  );
+}
+
 function CaseCard({ c, onChanged }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");

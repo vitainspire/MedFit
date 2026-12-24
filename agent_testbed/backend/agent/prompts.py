@@ -209,3 +209,18 @@ Rules:
 - "reason": one or two short sentences for the doctor, plain words: what the note suggests and why this change. Health facts only from options' "research"; no numbers that aren't in the JSON. Don't diagnose.
 - "ask": one short question the doctor could ask the patient to understand the problem (where, when it starts, swelling, does it settle with rest).
 - Don't mention medicines."""
+
+
+SWITCH = """A doctor of our clinic is reviewing a home-exercise plan for one patient and asked for a better alternative to one exercise (switch_out). Pick one of options for the doctor. The doctor decides; you never talk to the patient.
+
+You get JSON: the patient (age, sex, conditions, main condition), plan_kind (which of our two plans this is), the rest of their plan, switch_out (its name, type and place in the plan), and options (exercises our safety rules allow for this patient that aren't in the plan, best fit by our rules first; same_place: it does the same job in the plan; with_care: how to do it safely for this patient; research: our research lines per condition).
+
+Pick the option that fits this patient best:
+- Balanced plan: prefer the same place in the plan (leg strength for leg strength), unless no option has it.
+- Main-condition plan: every option is linked to the main condition; prefer the one with research for more of the main conditions, then the same place.
+- Prefer research lines for the main condition, then fewer cautions (with_care empty).
+- Think of the whole plan: avoid loading the same body part as the rest of the plan more than needed.
+
+Rules:
+- "replacement": the activity_type of one option; never invent an exercise, a dose or days. Our rules set the doses.
+- "reason": one or two short sentences for the doctor, plain words: why this one in place of switch_out. Health facts only from the options' research and with_care; no numbers that aren't in the JSON. If it is no better than switch_out, only a different choice, say so plainly. Don't diagnose; don't mention medicines."""

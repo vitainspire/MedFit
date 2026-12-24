@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from agent import issue_advice
+from agent import issue_advice, switch
 from agent.conditions import load_reference
 from agent.draft import generate_plan
 from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory, run_turn
@@ -462,6 +462,7 @@ class ExerciseIn(BaseModel):
     amount: float = Field(gt=0, le=1000)
     notes: str = Field(default="", max_length=500)
     days_per_week: int | None = Field(default=None, ge=1, le=7)  # the weekly plan (fix 14); None: the exercise's default
+    switch_id: str | None = Field(default=None, max_length=36)  # fix 23: taken from a smart switch suggestion
 
 
 class CheckIn(BaseModel):
@@ -519,6 +520,7 @@ def approve_proposal(proposal_id: str, body: ReviewIn):
                 raise HTTPException(422, str(exc))
         plan = plan_store.approve(db, p, PORTAL, instructions, exercises, body.note,
                                   crossed_store.snapshot(_crossed_for(db, p.patient_id)), _name(body))
+        switch.mark_used(db, [e.switch_id for e in body.exercises or []], plan.id)
         return {"plan": plan_store.plan_dict(plan)}
 
 
@@ -556,8 +558,33 @@ def edit_plan(plan_id: str, body: PlanEditIn):
         except ValueError as exc:
             raise HTTPException(422, str(exc))
         name = " ".join((body.reviewer_name or "").split()) or None
-        plan_store.edit_plan(db, plan, instructions, exercises, PORTAL, name)
+        edit = plan_store.edit_plan(db, plan, instructions, exercises, PORTAL, name)
+        switched = switch.mark_used(db, [e.switch_id for e in body.exercises], plan.id)
+        if edit and switched:  # fix 23: say which added exercise was a smart switch, and for what
+            edit.changes = [{**c, "note": f"Smart switch for {switched[c['activity_type']]}"}
+                            if c["note"] == "Added" and c["activity_type"] in switched else c for c in edit.changes]
         return {"plan": {**plan_store.plan_dict(plan), "last_edit": plan_store.last_edit(db, plan)}}
+
+
+class SwitchIn(BaseModel):
+    activity_type: str = Field(min_length=1, max_length=64)  # the exercise to switch out
+    exercises: list[str] = Field(default_factory=list, max_length=30)  # the activity_types in the editor now
+    conditions: list[str] = Field(default_factory=list, max_length=30)  # the draft's or plan's conditions
+    skip: list[str] = Field(default_factory=list, max_length=60)  # already suggested: "Show another"
+    pipeline: Literal["balanced", "main"] | None = None  # the draft's; None: the current plan's draft's
+
+
+@app.post("/patients/{patient_id}/switch")
+def smart_switch(patient_id: str, body: SwitchIn):
+    """Fix 23: a better alternative for one exercise in the doctor's editor. Rules
+    list the options, the AI picks the first suggestion, "Show another" walks the
+    rest by the rules. Nothing changes until the doctor saves."""
+    with session() as db:
+        try:
+            return switch.suggest(db, patient_id, body.activity_type, body.exercises, body.conditions, body.skip,
+                                  pipeline=body.pipeline)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
 
 
 @app.post("/cases/{case_id}/close")
